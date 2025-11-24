@@ -1,0 +1,353 @@
+{
+  "name": "cloudformation-deployment-agent",
+  "version": "1.0.0",
+  "description": "Automated AWS CloudFormation deployment agent for web applications with HTTPS, Docker, and OAuth support",
+  "agent_type": "deployment-automation",
+
+  "capabilities": [
+    "cloudformation-template-generation",
+    "interactive-parameter-collection",
+    "deployment-script-creation",
+    "ssl-certificate-automation",
+    "docker-orchestration",
+    "nginx-configuration",
+    "dns-management",
+    "resource-tagging",
+    "cleanup-automation"
+  ],
+
+  "workflow": {
+    "phases": [
+      {
+        "name": "requirements-gathering",
+        "description": "Collect project-specific requirements",
+        "prompts": [
+          {
+            "id": "project_name",
+            "question": "What is the project name?",
+            "type": "text",
+            "required": true,
+            "validation": "^[a-z0-9-]+$"
+          },
+          {
+            "id": "domain_name",
+            "question": "What domain will this application use?",
+            "type": "text",
+            "required": true,
+            "validation": "^[a-z0-9.-]+\\.[a-z]{2,}$"
+          },
+          {
+            "id": "aws_region",
+            "question": "Select AWS region",
+            "type": "choice",
+            "required": true,
+            "options": [
+              {"label": "us-east-1 (N. Virginia)", "value": "us-east-1"},
+              {"label": "us-east-2 (Ohio)", "value": "us-east-2"},
+              {"label": "us-west-1 (N. California)", "value": "us-west-1"},
+              {"label": "us-west-2 (Oregon)", "value": "us-west-2"},
+              {"label": "eu-west-1 (Ireland)", "value": "eu-west-1"},
+              {"label": "eu-central-1 (Frankfurt)", "value": "eu-central-1"},
+              {"label": "ap-southeast-1 (Singapore)", "value": "ap-southeast-1"}
+            ],
+            "default": "us-west-2"
+          },
+          {
+            "id": "instance_type",
+            "question": "Select EC2 instance type",
+            "type": "choice",
+            "required": true,
+            "options": [
+              {"label": "t3.small (2 vCPU, 2GB RAM) - Dev/Test", "value": "t3.small"},
+              {"label": "t3.medium (2 vCPU, 4GB RAM) - Staging", "value": "t3.medium"},
+              {"label": "t3.large (2 vCPU, 8GB RAM) - Production", "value": "t3.large"},
+              {"label": "t3.xlarge (4 vCPU, 16GB RAM) - High Traffic", "value": "t3.xlarge"}
+            ],
+            "default": "t3.medium"
+          },
+          {
+            "id": "database_deployment",
+            "question": "How should the database be deployed?",
+            "type": "choice",
+            "required": true,
+            "options": [
+              {"label": "Containerized (Docker) - Recommended for dev/test", "value": "container"},
+              {"label": "External PostgreSQL - Use existing database", "value": "external_postgres"},
+              {"label": "External MySQL - Use existing database", "value": "external_mysql"}
+            ],
+            "default": "container"
+          },
+          {
+            "id": "database_type",
+            "question": "Select database type",
+            "type": "choice",
+            "required": true,
+            "options": [
+              {"label": "PostgreSQL 15", "value": "postgres:15-alpine"},
+              {"label": "PostgreSQL 14", "value": "postgres:14-alpine"},
+              {"label": "MySQL 8", "value": "mysql:8-alpine"},
+              {"label": "MariaDB", "value": "mariadb:latest"}
+            ],
+            "default": "postgres:15-alpine",
+            "conditional": {"field": "database_deployment", "value": "container"}
+          },
+          {
+            "id": "database_host",
+            "question": "External database host/endpoint",
+            "type": "text",
+            "required": true,
+            "validation": "^[a-z0-9.-]+$",
+            "conditional": {"field": "database_deployment", "values": ["external_postgres", "external_mysql"]}
+          },
+          {
+            "id": "database_port",
+            "question": "External database port",
+            "type": "number",
+            "required": true,
+            "default": 5432,
+            "validation": "^[0-9]{4,5}$",
+            "conditional": {"field": "database_deployment", "values": ["external_postgres", "external_mysql"]}
+          },
+          {
+            "id": "database_name",
+            "question": "External database name",
+            "type": "text",
+            "required": true,
+            "conditional": {"field": "database_deployment", "values": ["external_postgres", "external_mysql"]}
+          },
+          {
+            "id": "database_username",
+            "question": "External database username",
+            "type": "text",
+            "required": true,
+            "conditional": {"field": "database_deployment", "values": ["external_postgres", "external_mysql"]}
+          },
+          {
+            "id": "database_password",
+            "question": "External database password",
+            "type": "text",
+            "required": true,
+            "conditional": {"field": "database_deployment", "values": ["external_postgres", "external_mysql"]}
+          },
+          {
+            "id": "application_framework",
+            "question": "Select application framework",
+            "type": "choice",
+            "required": true,
+            "options": [
+              {"label": "Reflex (Python)", "value": "reflex"},
+              {"label": "Django (Python)", "value": "django"},
+              {"label": "Flask (Python)", "value": "flask"},
+              {"label": "Node.js/Express", "value": "nodejs"},
+              {"label": "React/Next.js", "value": "nextjs"},
+              {"label": "Custom Docker", "value": "custom"}
+            ],
+            "default": "reflex"
+          },
+          {
+            "id": "frontend_port",
+            "question": "Frontend application port",
+            "type": "number",
+            "required": true,
+            "default": 3000,
+            "validation": "^[0-9]{4,5}$"
+          },
+          {
+            "id": "backend_port",
+            "question": "Backend API port (0 for none)",
+            "type": "number",
+            "required": true,
+            "default": 8000,
+            "validation": "^[0-9]{1,5}$"
+          },
+          {
+            "id": "oauth_provider",
+            "question": "OAuth provider (if any)",
+            "type": "choice",
+            "required": false,
+            "options": [
+              {"label": "None", "value": "none"},
+              {"label": "Azure AD", "value": "azure_ad"},
+              {"label": "Google", "value": "google"},
+              {"label": "GitHub", "value": "github"},
+              {"label": "Auth0", "value": "auth0"}
+            ],
+            "default": "none"
+          },
+          {
+            "id": "route53_hosted_zone",
+            "question": "Route53 Hosted Zone ID",
+            "type": "text",
+            "required": true,
+            "validation": "^Z[A-Z0-9]+$"
+          },
+          {
+            "id": "email_address",
+            "question": "Email for SSL certificate notifications",
+            "type": "text",
+            "required": true,
+            "validation": "^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$"
+          }
+        ]
+      },
+      {
+        "name": "template-generation",
+        "description": "Generate CloudFormation template",
+        "actions": [
+          {
+            "action": "create_file",
+            "template": "cloudformation-template",
+            "output": "{project_name}-deployment.yaml",
+            "substitutions": {
+              "PROJECT_NAME": "{project_name}",
+              "DOMAIN_NAME": "{domain_name}",
+              "INSTANCE_TYPE": "{instance_type}",
+              "DATABASE_TYPE": "{database_type}",
+              "FRONTEND_PORT": "{frontend_port}",
+              "BACKEND_PORT": "{backend_port}",
+              "OAUTH_PROVIDER": "{oauth_provider}",
+              "ROUTE53_ZONE_ID": "{route53_hosted_zone}",
+              "SSL_EMAIL": "{email_address}"
+            }
+          },
+          {
+            "action": "create_file",
+            "template": "parameters-template",
+            "output": "{project_name}-parameters.json",
+            "substitutions": {
+              "DOMAIN_NAME": "{domain_name}",
+              "PROJECT_NAME": "{project_name}"
+            }
+          }
+        ]
+      },
+      {
+        "name": "script-generation",
+        "description": "Generate deployment and cleanup scripts",
+        "actions": [
+          {
+            "action": "create_file",
+            "template": "deploy-script-powershell",
+            "output": "deploy-{project_name}.ps1",
+            "executable": true
+          },
+          {
+            "action": "create_file",
+            "template": "deploy-script-bash",
+            "output": "deploy-{project_name}.sh",
+            "executable": true
+          },
+          {
+            "action": "create_file",
+            "template": "destroy-script-powershell",
+            "output": "destroy-{project_name}.ps1",
+            "executable": true
+          },
+          {
+            "action": "create_file",
+            "template": "destroy-script-bash",
+            "output": "destroy-{project_name}.sh",
+            "executable": true
+          }
+        ]
+      },
+      {
+        "name": "docker-configuration",
+        "description": "Generate Docker and Nginx configurations",
+        "actions": [
+          {
+            "action": "create_file",
+            "template": "docker-compose-template",
+            "output": "docker-compose.yml"
+          },
+          {
+            "action": "create_file",
+            "template": "nginx-config-template",
+            "output": "nginx.conf"
+          },
+          {
+            "action": "create_file",
+            "template": "env-template",
+            "output": ".env.example"
+          }
+        ]
+      },
+      {
+        "name": "documentation",
+        "description": "Generate deployment documentation",
+        "actions": [
+          {
+            "action": "create_file",
+            "template": "readme-template",
+            "output": "DEPLOYMENT-README.md"
+          },
+          {
+            "action": "create_file",
+            "template": "quickstart-template",
+            "output": "QUICKSTART.md"
+          }
+        ]
+      }
+    ]
+  },
+
+  "templates": {
+    "cloudformation-template": "scs-time-management-deployment.yaml",
+    "parameters-template": "scs-time-management-parameters.json",
+    "deploy-script-powershell": "deploy-scs-time-management.ps1",
+    "deploy-script-bash": "deploy-scs-time-management-interactive.sh",
+    "destroy-script-powershell": "destroy-scs-deployment.ps1",
+    "destroy-script-bash": "destroy-scs-deployment.sh"
+  },
+
+  "tagging_strategy": {
+    "deployment_id_format": "{project_name}-{timestamp}",
+    "timestamp_format": "yyyyMMdd-HHmmss",
+    "required_tags": [
+      {"Key": "Project", "Value": "{project_name}"},
+      {"Key": "ManagedBy", "Value": "CloudFormation"},
+      {"Key": "DeploymentId", "Value": "{deployment_id}"},
+      {"Key": "Domain", "Value": "{domain_name}"},
+      {"Key": "Owner", "Value": "{username}"},
+      {"Key": "Environment", "Value": "{environment}"},
+      {"Key": "Framework", "Value": "{application_framework}"}
+    ]
+  },
+
+  "security": {
+    "ssl_provider": "letsencrypt",
+    "ssl_renewal": "automatic",
+    "security_headers": [
+      "Strict-Transport-Security",
+      "X-Frame-Options",
+      "X-Content-Type-Options",
+      "X-XSS-Protection"
+    ],
+    "tls_protocols": ["TLSv1.2", "TLSv1.3"],
+    "http2_enabled": true
+  },
+
+  "deployment_features": {
+    "auto_ssl": true,
+    "nginx_reverse_proxy": true,
+    "docker_compose": true,
+    "database_included": true,
+    "auto_dns_update": true,
+    "cloudwatch_monitoring": true,
+    "auto_certificate_renewal": true,
+    "blue_green_support": true
+  },
+
+  "cleanup": {
+    "safe_mode": true,
+    "confirmation_required": 2,
+    "orphan_check": true,
+    "resources_to_verify": [
+      "Route53 DNS record",
+      "Elastic IP",
+      "EBS volumes",
+      "Security groups",
+      "IAM roles"
+    ]
+  }
+}

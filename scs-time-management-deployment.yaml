@@ -1,0 +1,518 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: 'SCS Time Management System - Complete Deployment with HTTPS'
+
+Parameters:
+  KeyPairName:
+    Description: Name of an existing EC2 KeyPair for SSH access
+    Type: AWS::EC2::KeyPair::KeyName
+    ConstraintDescription: Must be the name of an existing EC2 KeyPair
+
+  DomainName:
+    Description: Domain name for the application (e.g., time.staging.strategicclaims.global)
+    Type: String
+    Default: time.staging.strategicclaims.global
+
+  HostedZoneId:
+    Description: Route53 Hosted Zone ID for DNS record creation
+    Type: String
+    Default: Z0946189VYAHHY159CLB
+
+  InstanceType:
+    Description: EC2 instance type
+    Type: String
+    Default: t3.medium
+    AllowedValues:
+      - t3.small
+      - t3.medium
+      - t3.large
+      - t3.xlarge
+
+  SSHAccessCIDR:
+    Description: CIDR block allowed to SSH (default is open, restrict in production)
+    Type: String
+    Default: 0.0.0.0/0
+
+  GitRepoURL:
+    Description: Git repository URL for the application code
+    Type: String
+    Default: ''
+
+  AzureClientId:
+    Description: Azure AD Application Client ID
+    Type: String
+    NoEcho: true
+
+  AzureClientSecret:
+    Description: Azure AD Application Client Secret
+    Type: String
+    NoEcho: true
+
+  AzureTenantId:
+    Description: Azure AD Tenant ID
+    Type: String
+    NoEcho: true
+
+  SMTPHost:
+    Description: SMTP server host
+    Type: String
+    Default: smtp.office365.com
+
+  SMTPUsername:
+    Description: SMTP username
+    Type: String
+    NoEcho: true
+
+  SMTPPassword:
+    Description: SMTP password
+    Type: String
+    NoEcho: true
+
+  SMTPFromEmail:
+    Description: From email address
+    Type: String
+
+Mappings:
+  RegionMap:
+    us-east-1:
+      AMI: ami-0c55b159cbfafe1f0
+    us-east-2:
+      AMI: ami-0c55b159cbfafe1f0
+    us-west-1:
+      AMI: ami-0d5eff06f840b45e9
+    us-west-2:
+      AMI: ami-0d5eff06f840b45e9
+
+Resources:
+  # VPC and Networking (using default VPC for simplicity)
+
+  # Security Group
+  EC2SecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: Security group for SCS Time Management EC2 instance
+      SecurityGroupIngress:
+        - IpProtocol: tcp
+          FromPort: 22
+          ToPort: 22
+          CidrIp: !Ref SSHAccessCIDR
+          Description: SSH access
+        - IpProtocol: tcp
+          FromPort: 80
+          ToPort: 80
+          CidrIp: 0.0.0.0/0
+          Description: HTTP for Let's Encrypt verification and redirect
+        - IpProtocol: tcp
+          FromPort: 443
+          ToPort: 443
+          CidrIp: 0.0.0.0/0
+          Description: HTTPS for secure application access
+      Tags:
+        - Key: Name
+          Value: !Sub '${AWS::StackName}-SecurityGroup'
+        - Key: Project
+          Value: SCS_Time_Management
+        - Key: Environment
+          Value: Production
+        - Key: ManagedBy
+          Value: CloudFormation
+        - Key: StackName
+          Value: !Ref AWS::StackName
+        - Key: Domain
+          Value: !Ref DomainName
+
+  # IAM Role for EC2 (for future CloudWatch, SSM, etc.)
+  EC2InstanceRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: ec2.amazonaws.com
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/CloudWatchAgentServerPolicy
+        - arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore
+      Tags:
+        - Key: Name
+          Value: !Sub '${AWS::StackName}-EC2Role'
+
+  EC2InstanceProfile:
+    Type: AWS::IAM::InstanceProfile
+    Properties:
+      Roles:
+        - !Ref EC2InstanceRole
+
+  # EC2 Instance
+  EC2Instance:
+    Type: AWS::EC2::Instance
+    Properties:
+      ImageId: !FindInMap [RegionMap, !Ref 'AWS::Region', AMI]
+      InstanceType: !Ref InstanceType
+      KeyName: !Ref KeyPairName
+      IamInstanceProfile: !Ref EC2InstanceProfile
+      SecurityGroups:
+        - !Ref EC2SecurityGroup
+      BlockDeviceMappings:
+        - DeviceName: /dev/xvda
+          Ebs:
+            VolumeSize: 30
+            VolumeType: gp3
+            DeleteOnTermination: true
+      UserData:
+        Fn::Base64: !Sub |
+          #!/bin/bash
+          set -e
+          exec > >(tee /var/log/user-data.log)
+          exec 2>&1
+
+          echo "Starting SCS Time Management deployment..."
+
+          # Update system
+          yum update -y
+
+          # Install Docker
+          amazon-linux-extras install -y docker
+          systemctl start docker
+          systemctl enable docker
+          usermod -aG docker ec2-user
+
+          # Install Docker Compose
+          curl -L "https://github.com/docker/compose/releases/latest/download/docker-compose-$(uname -s)-$(uname -m)" \
+            -o /usr/local/bin/docker-compose
+          chmod +x /usr/local/bin/docker-compose
+
+          # Install Nginx
+          amazon-linux-extras install -y nginx1
+          systemctl start nginx
+          systemctl enable nginx
+
+          # Install acme.sh for SSL certificates
+          cd /root
+          curl https://get.acme.sh | sh -s email=admin@strategicclaims.global
+
+          # Create application directory
+          mkdir -p /opt/scs_time_management
+          cd /opt/scs_time_management
+
+          # Create .env file
+          cat > .env << 'ENVEOF'
+          # PostgreSQL Database Configuration
+          POSTGRES_USER=scs_admin
+          POSTGRES_PASSWORD=scs_secure_password
+          POSTGRES_DB=scs_time_mgmt
+
+          # Microsoft Graph API - Outlook Calendar Integration
+          MICROSOFT_CLIENT_ID=${AzureClientId}
+          MICROSOFT_CLIENT_SECRET=${AzureClientSecret}
+          MICROSOFT_TENANT_ID=${AzureTenantId}
+
+          # Azure AD User Authentication
+          AZURE_AD_REDIRECT_URI=https://${DomainName}/oauth/callback
+
+          # Azure AD Group Mappings (update with your group IDs)
+          AZURE_AD_GROUP_ADMIN=0ba776d5-f7f1-4e1c-a2d6-319b4468e2ef
+          AZURE_AD_GROUP_PROJECT_ADMIN=a0c1bfba-73de-4317-8b2d-24e2490052b7
+          AZURE_AD_GROUP_MANAGER=f0521459-91c6-46ee-aa39-d3a92ecc4728
+          AZURE_AD_GROUP_REPORTING=6e7ea172-8930-432d-92e1-cbfa9ee32fb8
+          AZURE_AD_GROUP_EMPLOYEE=fa27f189-509c-4052-ad30-8653ae55d8ba
+          AZURE_AD_TIME_TRACKING_GROUP=9faf86fa-79ab-4b29-aff2-829a1d33d2d6
+
+          # SMTP Email Configuration
+          SMTP_HOST=${SMTPHost}
+          SMTP_PORT=587
+          SMTP_USERNAME=${SMTPUsername}
+          SMTP_PASSWORD=${SMTPPassword}
+          SMTP_FROM_EMAIL=${SMTPFromEmail}
+          SMTP_FROM_NAME=SCS Time Management
+          SMTP_USE_TLS=true
+          ENVEOF
+
+          # Clone or download application code
+          # If GitRepoURL is provided, clone it; otherwise, you'll need to upload code manually
+          if [ -n "${GitRepoURL}" ]; then
+            yum install -y git
+            git clone ${GitRepoURL} /opt/scs_time_management/app
+            cd /opt/scs_time_management/app
+          else
+            echo "No Git repo specified. You'll need to upload application code to /opt/scs_time_management/"
+          fi
+
+          # Create docker-compose.yml
+          cat > docker-compose.yml << 'DOCKEREOF'
+          version: '3.8'
+          services:
+            db:
+              image: postgres:15-alpine
+              container_name: scs_time_management_db
+              restart: unless-stopped
+              environment:
+                POSTGRES_USER: scs_admin
+                POSTGRES_PASSWORD: scs_secure_password
+                POSTGRES_DB: scs_time_mgmt
+              volumes:
+                - postgres_data:/var/lib/postgresql/data
+              ports:
+                - "5433:5432"
+              healthcheck:
+                test: ["CMD-SHELL", "pg_isready -U scs_admin -d scs_time_mgmt"]
+                interval: 10s
+                timeout: 5s
+                retries: 5
+              networks:
+                - scs_network
+
+            web:
+              build:
+                context: .
+                dockerfile: Dockerfile
+              container_name: scs_time_management_app
+              restart: unless-stopped
+              command: sh -c "reflex init && reflex run --env prod --backend-host 0.0.0.0 --backend-port 8000 --frontend-port 3000"
+              depends_on:
+                db:
+                  condition: service_healthy
+              env_file:
+                - .env
+              environment:
+                POSTGRES_URL: postgresql://scs_admin:scs_secure_password@db:5432/scs_time_mgmt
+                REFLEX_ENV: prod
+              ports:
+                - "3000:3000"
+                - "8000:8000"
+              volumes:
+                - reflex_state:/app/.states
+                - reflex_web:/app/.web
+              networks:
+                - scs_network
+
+          volumes:
+            postgres_data:
+            reflex_state:
+            reflex_web:
+
+          networks:
+            scs_network:
+              driver: bridge
+          DOCKEREOF
+
+          # Configure Nginx (initial HTTP config)
+          mkdir -p /var/www/certbot
+          cat > /etc/nginx/conf.d/scs-time.conf << 'NGINXEOF'
+          server {
+              listen 80;
+              server_name ${DomainName};
+
+              location /.well-known/acme-challenge/ {
+                  root /var/www/certbot;
+              }
+
+              location / {
+                  proxy_pass http://localhost:3000;
+                  proxy_http_version 1.1;
+                  proxy_set_header Upgrade $http_upgrade;
+                  proxy_set_header Connection "upgrade";
+                  proxy_set_header Host $host;
+                  proxy_set_header X-Real-IP $remote_addr;
+                  proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+                  proxy_set_header X-Forwarded-Proto $scheme;
+                  proxy_read_timeout 86400;
+              }
+
+              location /_event {
+                  proxy_pass http://localhost:8000;
+                  proxy_http_version 1.1;
+                  proxy_set_header Upgrade $http_upgrade;
+                  proxy_set_header Connection "upgrade";
+                  proxy_set_header Host $host;
+                  proxy_read_timeout 86400;
+              }
+          }
+          NGINXEOF
+
+          nginx -t && systemctl reload nginx
+
+          # Wait for DNS to propagate (you should update Route53 record first)
+          echo "Waiting 60 seconds for DNS propagation..."
+          sleep 60
+
+          # Obtain SSL certificate
+          /root/.acme.sh/acme.sh --issue -d ${DomainName} -w /var/www/certbot --server letsencrypt
+
+          # Install certificate
+          mkdir -p /etc/nginx/ssl
+          /root/.acme.sh/acme.sh --install-cert -d ${DomainName} --ecc \
+            --key-file /etc/nginx/ssl/${DomainName}.key \
+            --fullchain-file /etc/nginx/ssl/${DomainName}.crt \
+            --reloadcmd 'systemctl reload nginx'
+
+          # Update Nginx config for HTTPS
+          cat > /etc/nginx/conf.d/scs-time.conf << 'NGINXSSLEOF'
+          server {
+              listen 80;
+              server_name ${DomainName};
+
+              location /.well-known/acme-challenge/ {
+                  root /var/www/certbot;
+              }
+
+              location / {
+                  return 301 https://$server_name$request_uri;
+              }
+          }
+
+          server {
+              listen 443 ssl;
+              http2 on;
+              server_name ${DomainName};
+
+              ssl_certificate /etc/nginx/ssl/${DomainName}.crt;
+              ssl_certificate_key /etc/nginx/ssl/${DomainName}.key;
+
+              ssl_protocols TLSv1.2 TLSv1.3;
+              ssl_ciphers 'ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256:ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384';
+              ssl_prefer_server_ciphers off;
+              ssl_session_cache shared:SSL:10m;
+              ssl_session_timeout 10m;
+
+              add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+              add_header X-Frame-Options "SAMEORIGIN" always;
+              add_header X-Content-Type-Options "nosniff" always;
+              add_header X-XSS-Protection "1; mode=block" always;
+
+              location / {
+                  proxy_pass http://localhost:3000;
+                  proxy_http_version 1.1;
+                  proxy_set_header Upgrade $http_upgrade;
+                  proxy_set_header Connection "upgrade";
+                  proxy_set_header Host $host;
+                  proxy_set_header X-Real-IP $remote_addr;
+                  proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+                  proxy_set_header X-Forwarded-Proto $scheme;
+                  proxy_read_timeout 86400;
+              }
+
+              location /api {
+                  proxy_pass http://localhost:8000;
+                  proxy_http_version 1.1;
+                  proxy_set_header Upgrade $http_upgrade;
+                  proxy_set_header Connection "upgrade";
+                  proxy_set_header Host $host;
+                  proxy_set_header X-Real-IP $remote_addr;
+                  proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+                  proxy_set_header X-Forwarded-Proto $scheme;
+              }
+
+              location /_event {
+                  proxy_pass http://localhost:8000;
+                  proxy_http_version 1.1;
+                  proxy_set_header Upgrade $http_upgrade;
+                  proxy_set_header Connection "upgrade";
+                  proxy_set_header Host $host;
+                  proxy_set_header X-Real-IP $remote_addr;
+                  proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+                  proxy_read_timeout 86400;
+              }
+          }
+          NGINXSSLEOF
+
+          nginx -t && systemctl reload nginx
+
+          # Start Docker containers (if code is available)
+          if [ -f "Dockerfile" ]; then
+            /usr/local/bin/docker-compose up -d --build
+          fi
+
+          # Signal completion
+          echo "SCS Time Management deployment completed successfully!"
+          /opt/aws/bin/cfn-signal -e $? --stack ${AWS::StackName} --resource EC2Instance --region ${AWS::Region}
+
+      Tags:
+        - Key: Name
+          Value: !Sub '${AWS::StackName}-EC2Instance'
+        - Key: Project
+          Value: SCS_Time_Management
+        - Key: Environment
+          Value: Production
+        - Key: ManagedBy
+          Value: CloudFormation
+        - Key: StackName
+          Value: !Ref AWS::StackName
+        - Key: Domain
+          Value: !Ref DomainName
+        - Key: Application
+          Value: SCS-Time-Management
+    CreationPolicy:
+      ResourceSignal:
+        Count: 1
+        Timeout: PT15M
+
+  # Route53 DNS Record
+  DNSRecord:
+    Type: AWS::Route53::RecordSet
+    Properties:
+      HostedZoneId: !Ref HostedZoneId
+      Name: !Ref DomainName
+      Type: A
+      TTL: 300
+      ResourceRecords:
+        - !GetAtt EC2Instance.PublicIp
+
+  # Elastic IP (optional, for static IP)
+  ElasticIP:
+    Type: AWS::EC2::EIP
+    Properties:
+      Domain: vpc
+      InstanceId: !Ref EC2Instance
+      Tags:
+        - Key: Name
+          Value: !Sub '${AWS::StackName}-EIP'
+        - Key: Project
+          Value: SCS_Time_Management
+        - Key: StackName
+          Value: !Ref AWS::StackName
+        - Key: Domain
+          Value: !Ref DomainName
+
+Outputs:
+  InstanceId:
+    Description: EC2 Instance ID
+    Value: !Ref EC2Instance
+    Export:
+      Name: !Sub '${AWS::StackName}-InstanceId'
+
+  PublicIP:
+    Description: Public IP address
+    Value: !GetAtt EC2Instance.PublicIp
+    Export:
+      Name: !Sub '${AWS::StackName}-PublicIP'
+
+  ElasticIP:
+    Description: Elastic IP address
+    Value: !Ref ElasticIP
+    Export:
+      Name: !Sub '${AWS::StackName}-ElasticIP'
+
+  ApplicationURL:
+    Description: Application URL
+    Value: !Sub 'https://${DomainName}'
+    Export:
+      Name: !Sub '${AWS::StackName}-URL'
+
+  SecurityGroupId:
+    Description: Security Group ID
+    Value: !Ref EC2SecurityGroup
+    Export:
+      Name: !Sub '${AWS::StackName}-SecurityGroupId'
+
+  SSHCommand:
+    Description: SSH command to connect to the instance
+    Value: !Sub 'ssh -i ${KeyPairName}.pem ec2-user@${EC2Instance.PublicDnsName}'
+
+  DeploymentInstructions:
+    Description: Next steps
+    Value: |
+      1. Upload your application code to /opt/scs_time_management/ on the EC2 instance
+      2. Update Azure AD redirect URI to include the HTTPS URL
+      3. Access the application at the ApplicationURL

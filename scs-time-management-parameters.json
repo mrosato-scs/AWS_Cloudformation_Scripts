@@ -1,0 +1,54 @@
+[
+  {
+    "ParameterKey": "KeyPairName",
+    "ParameterValue": "docker-key-20251121172804"
+  },
+  {
+    "ParameterKey": "DomainName",
+    "ParameterValue": "time.staging.strategicclaims.global"
+  },
+  {
+    "ParameterKey": "HostedZoneId",
+    "ParameterValue": "Z0946189VYAHHY159CLB"
+  },
+  {
+    "ParameterKey": "InstanceType",
+    "ParameterValue": "t3.medium"
+  },
+  {
+    "ParameterKey": "SSHAccessCIDR",
+    "ParameterValue": "0.0.0.0/0"
+  },
+  {
+    "ParameterKey": "GitRepoURL",
+    "ParameterValue": ""
+  },
+  {
+    "ParameterKey": "AzureClientId",
+    "ParameterValue": "b3ac5f29-8fe2-4a4f-b441-a753afef0a03"
+  },
+  {
+    "ParameterKey": "AzureClientSecret",
+    "ParameterValue": "YOUR_AZURE_CLIENT_SECRET_HERE"
+  },
+  {
+    "ParameterKey": "AzureTenantId",
+    "ParameterValue": "a2c315d4-450a-4a0e-907b-3a202f079fbb"
+  },
+  {
+    "ParameterKey": "SMTPHost",
+    "ParameterValue": "smtp.office365.com"
+  },
+  {
+    "ParameterKey": "SMTPUsername",
+    "ParameterValue": "YOUR_SMTP_USERNAME_HERE"
+  },
+  {
+    "ParameterKey": "SMTPPassword",
+    "ParameterValue": "YOUR_SMTP_PASSWORD_HERE"
+  },
+  {
+    "ParameterKey": "SMTPFromEmail",
+    "ParameterValue": "time-mgmt@strategicclaims.net"
+  }
+]

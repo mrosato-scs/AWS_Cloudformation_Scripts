@@ -1,0 +1,506 @@
+<!DOCTYPE html []>
+<html>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="author" content="MarkdownViewer++" />
+    <title>README.md</title>
+    <style type="text/css">
+            
+/* Avoid page breaks inside the most common attributes, especially for exports (i.e. PDF) */
+td, h1, h2, h3, h4, h5, p, ul, ol, li {
+    page-break-inside: avoid; 
+}
+
+        </style>
+  </head>
+  <body>
+    <h1 id="aws-cloudformation-deployment-automation">AWS CloudFormation Deployment Automation</h1>
+    <p>Complete automation system for deploying web applications to AWS with HTTPS, Docker, Nginx, and OAuth support.</p>
+    <h2 id="quick-start">🚀 Quick Start</h2>
+    <h3 id="option-1-claude-agent-easiest">Option 1: Claude Agent (Easiest)</h3>
+    <p>Use the autonomous Claude agent for fully automated deployment:</p>
+    <pre>
+      <code>@cloudformation-deployer deploy my application
+</code>
+    </pre>
+    <p>The agent will:</p>
+    <ul>
+      <li>Interactively gather requirements</li>
+      <li>Generate all configuration files</li>
+      <li>Deploy to AWS automatically</li>
+      <li>Verify SSL and application health</li>
+      <li>Provide complete status updates</li>
+    </ul>
+    <p>
+      <strong>See</strong>: <a href=".claude/agents/cloudformation-deployer/README.md">.claude/agents/cloudformation-deployer/README.md</a></p>
+    <h3 id="option-2-python-agent-for-scripts">Option 2: Python Agent (For Scripts)</h3>
+    <p>Use the deployment agent to generate everything you need:</p>
+    <pre>
+      <code class="language-bash">python cloudformation-agent.py
+</code>
+    </pre>
+    <p>Answer the prompts and get:</p>
+    <ul>
+      <li>CloudFormation template</li>
+      <li>Deployment scripts (PowerShell + Bash)</li>
+      <li>Cleanup scripts</li>
+      <li>Docker configuration</li>
+      <li>Nginx configuration</li>
+      <li>Complete documentation</li>
+    </ul>
+    <p>Then deploy:</p>
+    <pre>
+      <code class="language-bash"># Windows
+.\deploy-{your-project}.ps1
+
+# Linux/Mac
+./deploy-{your-project}.sh
+</code>
+    </pre>
+    <h3 id="option-3-existing-scs-scripts">Option 3: Existing SCS Scripts</h3>
+    <p>For the SCS Time Management application:</p>
+    <pre>
+      <code class="language-bash"># Windows
+.\deploy-scs-time-management.ps1
+
+# Linux/Mac
+./deploy-scs-time-management-interactive.sh
+</code>
+    </pre>
+    <h2 id="documentation">📚 Documentation</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Document</th>
+          <th>Purpose</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>
+            <strong>
+              <a href=".claude/agents/cloudformation-deployer/README.md">.claude/agents/cloudformation-deployer/README.md</a>
+            </strong>
+          </td>
+          <td>Claude Agent documentation</td>
+        </tr>
+        <tr>
+          <td>
+            <strong>
+              <a href="AGENT-USAGE-GUIDE.md">AGENT-USAGE-GUIDE.md</a>
+            </strong>
+          </td>
+          <td>Python agent usage guide</td>
+        </tr>
+        <tr>
+          <td>
+            <strong>
+              <a href="AUTOMATION-SUMMARY.md">AUTOMATION-SUMMARY.md</a>
+            </strong>
+          </td>
+          <td>Complete overview of the system</td>
+        </tr>
+        <tr>
+          <td>
+            <strong>
+              <a href="DEPLOYMENT-STEPS-GUIDE.md">DEPLOYMENT-STEPS-GUIDE.md</a>
+            </strong>
+          </td>
+          <td>Manual deployment process</td>
+        </tr>
+        <tr>
+          <td>
+            <strong>
+              <a href="QUICKSTART.md">QUICKSTART.md</a>
+            </strong>
+          </td>
+          <td>Quick reference for SCS deployment</td>
+        </tr>
+        <tr>
+          <td>
+            <strong>
+              <a href="SCS-DEPLOYMENT-README.md">SCS-DEPLOYMENT-README.md</a>
+            </strong>
+          </td>
+          <td>Detailed SCS deployment guide</td>
+        </tr>
+      </tbody>
+    </table>
+    <h2 id="what-you-get">🎯 What You Get</h2>
+    <h3 id="automated-infrastructure">Automated Infrastructure</h3>
+    <ul>
+      <li>✅ EC2 instance (Amazon Linux 2)</li>
+      <li>✅ Security groups (ports 22, 80, 443)</li>
+      <li>✅ Elastic IP (static addressing)</li>
+      <li>✅ Route53 DNS record</li>
+      <li>✅ IAM roles (CloudWatch, SSM)</li>
+    </ul>
+    <h3 id="automated-software-setup">Automated Software Setup</h3>
+    <ul>
+      <li>✅ Docker and Docker Compose</li>
+      <li>✅ Nginx reverse proxy</li>
+      <li>✅ Let's Encrypt SSL certificate</li>
+      <li>✅ Automatic certificate renewal</li>
+      <li>✅ Application deployment</li>
+    </ul>
+    <h3 id="security-features">Security Features</h3>
+    <ul>
+      <li>✅ HTTPS with TLS 1.2/1.3</li>
+      <li>✅ Security headers (HSTS, etc.)</li>
+      <li>✅ HTTP/2 enabled</li>
+      <li>✅ Strong cipher suites</li>
+      <li>✅ HTTP to HTTPS redirect</li>
+    </ul>
+    <h3 id="management-features">Management Features</h3>
+    <ul>
+      <li>✅ Comprehensive tagging</li>
+      <li>✅ Easy resource discovery</li>
+      <li>✅ Safe cleanup scripts</li>
+      <li>✅ CloudWatch monitoring</li>
+      <li>✅ SSM access</li>
+    </ul>
+    <h2 id="time-savings">⏱️ Time Savings</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Task</th>
+          <th>Manual</th>
+          <th>Automated</th>
+          <th>Savings</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Deployment</td>
+          <td>2-3 hours</td>
+          <td>15 minutes</td>
+          <td>~2-3 hours</td>
+        </tr>
+        <tr>
+          <td>Cleanup</td>
+          <td>30-60 minutes</td>
+          <td>5 minutes</td>
+          <td>~25-55 minutes</td>
+        </tr>
+      </tbody>
+    </table>
+    <h2 id="tools-included">🛠️ Tools Included</h2>
+    <h3 id="claude-agent-autonomous">1. Claude Agent (Autonomous)</h3>
+    <p>
+      <strong>Location</strong>: <code>.claude/agents/cloudformation-deployer/</code></p>
+    <p>Autonomous agent that handles the entire deployment process:</p>
+    <ul>
+      <li>Gathers requirements interactively</li>
+      <li>Generates all configuration files</li>
+      <li>Deploys to AWS and monitors progress</li>
+      <li>Verifies SSL certificates and health</li>
+      <li>Handles errors intelligently</li>
+      <li>Lists and manages deployments</li>
+      <li>Safe cleanup with verification</li>
+    </ul>
+    <p>
+      <strong>Usage</strong>: <code>@cloudformation-deployer deploy my application</code></p>
+    <h3 id="python-deployment-agent">2. Python Deployment Agent</h3>
+    <p>
+      <strong>File</strong>: <code>cloudformation-agent.py</code></p>
+    <p>Script-based agent that generates deployment configurations.</p>
+    <p>
+      <strong>Supports</strong>:</p>
+    <ul>
+      <li>Reflex, Django, Flask (Python)</li>
+      <li>Node.js, Express, Next.js (JavaScript)</li>
+      <li>PostgreSQL, MySQL, MariaDB (Databases)</li>
+      <li>Azure AD, Google, GitHub, Auth0 (OAuth)</li>
+    </ul>
+    <p>
+      <strong>Usage</strong>: <code>python cloudformation-agent.py</code></p>
+    <h3 id="cloudformation-templates">3. CloudFormation Templates</h3>
+    <p>
+      <strong>File</strong>: <code>scs-time-management-deployment.yaml</code></p>
+    <p>Infrastructure as Code template for AWS resources.</p>
+    <h3 id="deployment-scripts">4. Deployment Scripts</h3>
+    <p>
+      <strong>Files</strong>:</p>
+    <ul>
+      <li>
+        <code>deploy-scs-time-management.ps1</code> (Windows)</li>
+      <li>
+        <code>deploy-scs-time-management-interactive.sh</code> (Linux/Mac)</li>
+    </ul>
+    <p>Interactive scripts with region and domain prompts.</p>
+    <h3 id="cleanup-scripts">5. Cleanup Scripts</h3>
+    <p>
+      <strong>Files</strong>:</p>
+    <ul>
+      <li>
+        <code>destroy-scs-deployment.ps1</code> (Windows)</li>
+      <li>
+        <code>destroy-scs-deployment.sh</code> (Linux/Mac)</li>
+    </ul>
+    <p>Safe resource destruction with double confirmation.</p>
+    <h2 id="requirements">📋 Requirements</h2>
+    <ul>
+      <li>AWS CLI configured with credentials</li>
+      <li>Python 3.8+ (for deployment agent)</li>
+      <li>Route53 hosted zone for your domain</li>
+      <li>SSH key pair in AWS</li>
+    </ul>
+    <h2 id="architecture">🏗️ Architecture</h2>
+    <pre>
+      <code>Internet
+   │
+   ▼
+Route53 DNS ──► Elastic IP ──► EC2 Instance
+                                   │
+                                   ├─ Nginx (reverse proxy)
+                                   │   └─ SSL/TLS termination
+                                   │
+                                   ├─ Docker
+                                   │   ├─ Web container (app)
+                                   │   └─ Database container
+                                   │
+                                   └─ Security Group
+                                       ├─ Port 22 (SSH)
+                                       ├─ Port 80 (HTTP → HTTPS)
+                                       └─ Port 443 (HTTPS)
+</code>
+    </pre>
+    <h2 id="tagging-strategy">🔖 Tagging Strategy</h2>
+    <p>All resources are tagged for easy management:</p>
+    <pre>
+      <code class="language-yaml">DeploymentId: {project}-{timestamp}
+Domain: {domain-name}
+Project: {project-name}
+Owner: {username}
+Environment: {dev/staging/production}
+Framework: {reflex/django/nodejs/etc}
+ManagedBy: CloudFormation
+</code>
+    </pre>
+    <p>Find resources by tag:</p>
+    <pre>
+      <code class="language-bash">aws resourcegroupstaggingapi get-resources \
+    --tag-filters Key=DeploymentId,Values=myapp-20251122-120000
+</code>
+    </pre>
+    <h2 id="cost-estimate">💰 Cost Estimate</h2>
+    <p>Monthly cost per deployment:</p>
+    <table>
+      <thead>
+        <tr>
+          <th>Instance Type</th>
+          <th>Estimated Cost</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>t3.small</td>
+          <td>~$18/month</td>
+        </tr>
+        <tr>
+          <td>t3.medium</td>
+          <td>~$33/month</td>
+        </tr>
+        <tr>
+          <td>t3.large</td>
+          <td>~$63/month</td>
+        </tr>
+      </tbody>
+    </table>
+    <p>Includes: EC2 + EBS + Elastic IP + Route53</p>
+    <h2 id="example-workflows">🎓 Example Workflows</h2>
+    <h3 id="deploy-a-django-application">Deploy a Django Application</h3>
+    <pre>
+      <code class="language-bash">$ python cloudformation-agent.py
+
+Project name: company-portal
+Domain: portal.company.com
+Region: us-west-2
+Instance: t3.large
+Database: PostgreSQL 15
+Framework: Django
+OAuth: Google
+
+# Generates all files
+# Then deploy:
+$ ./deploy-company-portal.sh
+</code>
+    </pre>
+    <h3 id="deploy-multiple-environments">Deploy Multiple Environments</h3>
+    <pre>
+      <code class="language-bash"># Dev
+python cloudformation-agent.py
+# dev.myapp.com, t3.small
+
+# Staging
+python cloudformation-agent.py
+# staging.myapp.com, t3.medium
+
+# Production
+python cloudformation-agent.py
+# myapp.com, t3.large
+</code>
+    </pre>
+    <h3 id="clean-up-a-deployment">Clean Up a Deployment</h3>
+    <pre>
+      <code class="language-bash"># List all deployments
+.\destroy-scs-deployment.ps1
+
+# Destroy specific deployment
+.\destroy-scs-deployment.ps1 -DeploymentId myapp-20251122-120000 -Region us-west-2
+</code>
+    </pre>
+    <h2 id="troubleshooting">🔍 Troubleshooting</h2>
+    <h3 id="check-deployment-status">Check Deployment Status</h3>
+    <pre>
+      <code class="language-bash">aws cloudformation describe-stacks --stack-name {stack-name} --region {region}
+</code>
+    </pre>
+    <h3 id="view-deployment-logs">View Deployment Logs</h3>
+    <pre>
+      <code class="language-bash">ssh -i your-key.pem ec2-user@{public-ip} 'tail -f /var/log/user-data.log'
+</code>
+    </pre>
+    <h3 id="check-application-logs">Check Application Logs</h3>
+    <pre>
+      <code class="language-bash">ssh -i your-key.pem ec2-user@{public-ip} 'docker logs -f web'
+</code>
+    </pre>
+    <h3 id="common-issues">Common Issues</h3>
+    <table>
+      <thead>
+        <tr>
+          <th>Issue</th>
+          <th>Solution</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>SSL certificate failed</td>
+          <td>Verify DNS points to EC2, port 80 open</td>
+        </tr>
+        <tr>
+          <td>Stack creation failed</td>
+          <td>Check CloudFormation events</td>
+        </tr>
+        <tr>
+          <td>Application not starting</td>
+          <td>Check Docker logs</td>
+        </tr>
+        <tr>
+          <td>OAuth redirect error</td>
+          <td>Update .env and recreate containers</td>
+        </tr>
+      </tbody>
+    </table>
+    <h2 id="file-structure">📁 File Structure</h2>
+    <pre>
+      <code>.
+├── cloudformation-agent.py                    # Deployment agent
+├── cloudformation-deployment-agent.json       # Agent configuration
+│
+├── scs-time-management-deployment.yaml        # CloudFormation template
+├── scs-time-management-parameters.json        # Parameters
+│
+├── deploy-scs-time-management.ps1             # Windows deploy
+├── deploy-scs-time-management-interactive.sh  # Linux deploy
+├── destroy-scs-deployment.ps1                 # Windows cleanup
+├── destroy-scs-deployment.sh                  # Linux cleanup
+│
+├── AGENT-USAGE-GUIDE.md                       # Agent guide
+├── AUTOMATION-SUMMARY.md                      # Complete overview
+├── DEPLOYMENT-STEPS-GUIDE.md                  # Manual process
+├── QUICKSTART.md                              # Quick reference
+├── SCS-DEPLOYMENT-README.md                   # Detailed guide
+└── README.md                                  # This file
+</code>
+    </pre>
+    <h2 id="getting-started">🚦 Getting Started</h2>
+    <ol>
+      <li>
+        <p>
+          <strong>Read the documentation</strong>:</p>
+        <ul>
+          <li>Start with <a href="AUTOMATION-SUMMARY.md">AUTOMATION-SUMMARY.md</a> for overview</li>
+          <li>Read <a href="AGENT-USAGE-GUIDE.md">AGENT-USAGE-GUIDE.md</a> for usage</li>
+        </ul>
+      </li>
+      <li>
+        <p>
+          <strong>Run the agent</strong>:</p>
+        <pre>
+          <code class="language-bash">python cloudformation-agent.py
+</code>
+        </pre>
+      </li>
+      <li>
+        <p>
+          <strong>Deploy</strong>:</p>
+        <pre>
+          <code class="language-bash">./deploy-{your-project}.sh
+</code>
+        </pre>
+      </li>
+      <li>
+        <p>
+          <strong>Access your application</strong>:</p>
+        <pre>
+          <code>https://your-domain.com
+</code>
+        </pre>
+      </li>
+    </ol>
+    <h2 id="use-cases">🎯 Use Cases</h2>
+    <ul>
+      <li>
+        <strong>Development</strong>: Quick dev environments</li>
+      <li>
+        <strong>Staging</strong>: Pre-production testing</li>
+      <li>
+        <strong>Production</strong>: Production deployments</li>
+      <li>
+        <strong>Multi-tenant</strong>: Separate deployments per tenant</li>
+      <li>
+        <strong>Blue-Green</strong>: Zero-downtime deployments</li>
+    </ul>
+    <h2 id="security-best-practices">🔐 Security Best Practices</h2>
+    <ol>
+      <li>Never commit <code>.env</code> files or credentials</li>
+      <li>Protect SSH keys (chmod 400)</li>
+      <li>Use strong passwords for databases</li>
+      <li>Monitor SSL certificate expiry</li>
+      <li>Keep security groups minimal</li>
+      <li>Use IAM roles instead of credentials</li>
+      <li>Enable CloudWatch logging</li>
+    </ol>
+    <h2 id="support">📞 Support</h2>
+    <p>For issues or questions:</p>
+    <ol>
+      <li>Check the troubleshooting section</li>
+      <li>Review CloudFormation events</li>
+      <li>Check logs: <code>/var/log/user-data.log</code></li>
+      <li>Review Docker logs: <code>docker logs &lt;container&gt;</code></li>
+    </ol>
+    <h2 id="license">📝 License</h2>
+    <p>This automation system is provided as-is for deploying web applications to AWS.</p>
+    <h2 id="success-story">🎉 Success Story</h2>
+    <p>
+      <strong>SCS Time Management</strong> deployed successfully:</p>
+    <ul>
+      <li>Domain: time.staging.strategicclaims.global</li>
+      <li>SSL: Valid Let's Encrypt certificate</li>
+      <li>Auto-renewal: Configured</li>
+      <li>OAuth: Azure AD working</li>
+      <li>Status: Production ready</li>
+      <li>Time: 15 minutes from start to finish</li>
+    </ul>
+    <hr />
+    <p>
+      <strong>Ready to deploy your next project?</strong>
+    </p>
+    <pre>
+      <code class="language-bash">python cloudformation-agent.py
+</code>
+    </pre>
+  </body>
+</html>
